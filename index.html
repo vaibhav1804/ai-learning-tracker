@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="connect-src https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>AI Learning Tracker</title>
+<style>
+  :root {
+    --bg: #f5f4f0; --surface: #fcfbf8; --ink: #17160f; --ink-2: #44423a; --muted: #77746b; --faint: #a9a69c;
+    --line: #e5e2d9; --line-2: #d5d1c5; --hover: rgba(23, 22, 15, .04);
+    --accent: #e0520c; --accent-soft: rgba(224, 82, 12, .11); --done: #2c7a4b; --done-soft: rgba(44, 122, 75, .12); --danger: #c0341d;
+    --sans: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --display: "Inter Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Mono", "Cascadia Code", "SF Mono", Consolas, ui-monospace, monospace;
+    --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%238d8a81' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f0f0e; --surface: #161615; --ink: #edece6; --ink-2: #c4c2ba; --muted: #8d8a81; --faint: #5c5a54;
+      --line: #262522; --line-2: #36342f; --hover: rgba(255, 255, 255, .035);
+      --accent: #ff6a2b; --accent-soft: rgba(255, 106, 43, .14); --done: #4cb27a; --done-soft: rgba(76, 178, 122, .14); --danger: #ff6a55;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f0f0e; --surface: #161615; --ink: #edece6; --ink-2: #c4c2ba; --muted: #8d8a81; --faint: #5c5a54;
+    --line: #262522; --line-2: #36342f; --hover: rgba(255, 255, 255, .035);
+    --accent: #ff6a2b; --accent-soft: rgba(255, 106, 43, .14); --done: #4cb27a; --done-soft: rgba(76, 178, 122, .14); --danger: #ff6a55;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.55 var(--sans); background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; transition: text-decoration-color .12s; }
+  a:hover { text-decoration-color: var(--accent); }
+  ::selection { background: var(--accent-soft); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+  .small { font-size: 12.5px; }
+
+  /* shell */
+  .shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+  .side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 28px; padding: 22px 14px; border-right: 1px solid var(--line); background: var(--surface); }
+  .brand { display: flex; gap: 11px; align-items: center; padding: 0 8px; }
+  .mark { display: grid; gap: 3px; width: 20px; flex: none; }
+  .mark i { display: block; height: 4px; background: var(--ink); border-radius: 1px; }
+  .mark i:nth-child(2) { width: 70%; }
+  .mark i:nth-child(3) { width: 40%; background: var(--accent); }
+  .brand-name { font: 600 14px/1.2 var(--display); letter-spacing: -.01em; }
+  .brand-sub { font: 500 10px/1.5 var(--mono); letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
+  #tabs { display: flex; flex-direction: column; gap: 2px; }
+  #tabs button { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; background: none; border: 0; padding: 8px; border-radius: 6px; cursor: pointer; color: var(--ink-2); font: 500 13.5px/1.3 var(--sans); }
+  #tabs button:hover { background: var(--hover); color: var(--ink); }
+  #tabs .idx { font: 500 10.5px/1 var(--mono); color: var(--faint); }
+  #tabs button.active { background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  #tabs button.active .idx { color: var(--accent); }
+  .side-foot { margin-top: auto; padding: 0 8px; display: grid; gap: 8px; }
+  .side-pct { font: 600 32px/1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); padding: 2px; border: 1px solid var(--line); border-radius: 7px; margin-top: 12px; }
+  .seg button { font: 500 11.5px/1 var(--sans); padding: 6px 0; border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: pointer; }
+  .seg button.on { background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+
+  main { padding: 44px 52px 96px; max-width: 1140px; width: 100%; }
+  .page-head { margin-bottom: 28px; }
+  .eyebrow { font: 500 10.5px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .page-head .eyebrow { color: var(--accent); }
+  .page-head h1 { font: 600 32px/1.1 var(--display); letter-spacing: -.03em; margin: 8px 0; }
+  .lede { margin: 0; color: var(--muted); max-width: 72ch; }
+
+  /* surfaces */
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; margin-bottom: 16px; }
+  h2 { font: 600 15px/1.3 var(--display); letter-spacing: -.01em; margin: 0 0 14px; }
+  h3 { font: 600 14.5px/1.35 var(--display); letter-spacing: -.01em; margin: 0; }
+  .cols { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
+  .cols > .card { margin-bottom: 0; }
+  .cols > :only-child { grid-column: 1 / -1; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+  .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 16px; }
+  .stat { background: var(--surface); padding: 18px 20px; }
+  .stat .lbl { font: 500 10.5px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .stat .big { font: 600 26px/1.1 var(--display); letter-spacing: -.02em; margin: 12px 0 4px; font-variant-numeric: tabular-nums; }
+  .stat .bar { margin-top: 14px; }
+
+  .bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 2px; transition: width .4s ease; }
+  .bar.done > span { background: var(--done); }
+
+  .pill { display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 4px; font: 500 10.5px/1 var(--mono); border: 1px solid var(--line); color: var(--muted); margin-right: 4px; white-space: nowrap; vertical-align: 1px; }
+  .pill.free { color: var(--done); border-color: transparent; background: var(--done-soft); }
+  .pill.opt { border-style: dashed; }
+  .pill.project { color: var(--accent); border-color: transparent; background: var(--accent-soft); }
+  .pill.task { color: var(--ink-2); border-color: var(--line-2); }
+  .pill.track { color: var(--accent); border-color: var(--accent); }
+  .pill.new { color: #fff; background: var(--accent); border-color: transparent; }
+  .stack { display: grid; gap: 16px; }
+  .stack > .card { margin-bottom: 0; }
+
+  /* roadmap */
+  details.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
+  details.phase[open] { border-color: var(--line-2); }
+  details.phase > summary { list-style: none; cursor: pointer; padding: 16px 20px; display: grid; grid-template-columns: 44px minmax(0, 1fr) 200px 14px; gap: 16px; align-items: center; border-radius: 10px; }
+  details.phase > summary::-webkit-details-marker { display: none; }
+  details.phase > summary:hover { background: var(--hover); }
+  details.phase > summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform .15s; justify-self: center; }
+  details.phase[open] > summary::after { transform: rotate(45deg); }
+  .ph-code { font: 500 12px/1 var(--mono); color: var(--faint); }
+  details.phase[open] .ph-code { color: var(--accent); }
+  .ph-code-sm { font: 500 10.5px/1 var(--mono); color: var(--faint); margin-right: 8px; }
+  .ph-prog .small { margin-bottom: 7px; text-align: right; font-family: var(--mono); font-size: 11px; }
+  .phase-body { padding: 0 20px 12px 80px; }
+  .skill { border-top: 1px solid var(--line); padding: 16px 0 6px; }
+  .skill-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 6px; }
+  .skill-head b { font-weight: 600; }
+  .item { display: grid; grid-template-columns: 128px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 10px; margin: 0 -10px; border-radius: 8px; }
+  .item:hover { background: var(--hover); }
+  .item .title { font-weight: 550; color: var(--ink); }
+  .item.done .title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--faint); }
+  .item.skip { opacity: .5; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }
+  .meta .pill { margin-right: 0; }
+  .item-panel { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 14px 0 4px; margin-top: 4px; border-top: 1px dashed var(--line-2); }
+  .item-panel textarea { grid-column: 1 / -1; }
+
+  /* controls */
+  input, select, textarea { font: 13.5px/1.4 var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; width: 100%; transition: border-color .12s, box-shadow .12s; }
+  input:hover, select:hover, textarea:hover { border-color: var(--line-2); }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  select { appearance: none; -webkit-appearance: none; padding-right: 28px; background-image: var(--chev); background-repeat: no-repeat; background-position: right 10px center; cursor: pointer; }
+  select option { background: var(--surface); color: var(--ink); }
+  select.status { height: 28px; padding: 0 26px 0 24px; border-radius: 999px; font-size: 12px; font-weight: 500; background-color: var(--surface);
+    background-image: radial-gradient(circle at 12px 50%, var(--dot) 3.5px, transparent 4.5px), var(--chev); background-position: 0 0, right 10px center; }
+  select.status.s-todo { --dot: var(--faint); }
+  select.status.s-doing { --dot: var(--accent); background-color: var(--accent-soft); border-color: transparent; }
+  select.status.s-done { --dot: var(--done); background-color: var(--done-soft); border-color: transparent; }
+  select.status.s-skip { --dot: transparent; border-style: dashed; color: var(--muted); }
+  textarea { min-height: 76px; resize: vertical; }
+  label { font: 500 10.5px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 6px; }
+  .chk { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; font: 13px/1.4 var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink-2); margin: 0; cursor: pointer; }
+  .chk input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); flex: none; }
+  button.btn { font: 500 13px/1 var(--sans); cursor: pointer; border-radius: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; transition: background .12s, border-color .12s, opacity .12s; }
+  button.btn:hover { background: var(--hover); border-color: var(--faint); }
+  button.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  button.btn.primary:hover { opacity: .85; }
+  button.btn.danger { color: var(--danger); border-color: var(--line-2); }
+  button.btn.danger:hover { border-color: var(--danger); }
+  button.btn.sm { height: 26px; padding: 0 9px; font-size: 12px; }
+  .filters { display: grid; grid-template-columns: 2fr 1fr 1fr auto auto auto; gap: 12px; align-items: center; padding: 12px 14px; }
+  .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; align-items: end; }
+  .form .wide { grid-column: 1 / -1; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  /* tables & lists */
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child > td { border-bottom: 0; }
+  th { font: 500 10.5px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding-top: 0; }
+  tr:hover > td { background: var(--hover); }
+  .overdue { color: var(--danger); font-weight: 500; }
+  .ok { color: var(--done); }
+  .headline { display: grid; grid-template-columns: 140px 1fr; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .headline:last-child { border-bottom: 0; }
+  .headline .s { font: 600 18px/1.25 var(--display); letter-spacing: -.02em; color: var(--accent); }
+  ul.clean { padding: 0; margin: 0; list-style: none; }
+  ul.clean li { padding: 9px 0 9px 18px; position: relative; border-bottom: 1px solid var(--line); }
+  ul.clean li:last-child { border-bottom: 0; }
+  ul.clean li::before { content: ""; position: absolute; left: 1px; top: 18px; width: 7px; height: 1.5px; background: var(--accent); }
+  code { font: 12px var(--mono); background: var(--hover); border: 1px solid var(--line); padding: 1px 5px; border-radius: 4px; }
+  details > summary.small { cursor: pointer; color: var(--muted); }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 8px); background: var(--ink); color: var(--bg); font: 500 13px/1 var(--sans); padding: 11px 16px; border-radius: 8px; opacity: 0; transition: opacity .18s, transform .18s; pointer-events: none; z-index: 20; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 960px) {
+    .shell { grid-template-columns: 1fr; }
+    .side { z-index: 10; height: auto; flex-direction: row; align-items: center; gap: 14px; padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+    #tabs { flex-direction: row; }
+    #tabs button { width: auto; white-space: nowrap; }
+    #tabs .idx, .brand-sub, .side-foot { display: none; }
+    main { padding: 28px 18px 72px; }
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cols { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 720px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .item { grid-template-columns: 1fr; }
+    details.phase > summary { grid-template-columns: 34px minmax(0, 1fr) 14px; }
+    .ph-prog { grid-column: 2; grid-row: 2; }
+    .ph-prog .small { text-align: left; }
+    .phase-body { padding: 0 16px 12px; }
+    .filters { grid-template-columns: 1fr 1fr; }
+    .headline { grid-template-columns: 1fr; gap: 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div><div class="brand-name">AI Learning Tracker</div><div class="brand-sub">Analyst &rarr; AI Engineer</div></div>
+    </div>
+    <nav id="tabs" aria-label="Sections"></nav>
+    <div class="side-foot">
+      <div class="eyebrow">Core roadmap</div>
+      <div class="side-pct" id="overallPct">0%</div>
+      <div class="bar"><span id="overallBar" style="width:0"></span></div>
+      <div class="small muted" id="overallLabel"></div>
+      <div class="seg" id="themeToggle" role="group" aria-label="Theme"></div>
+      <div class="small" id="syncStatus"></div>
+    </div>
+  </aside>
+  <main id="view"></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="curriculum.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const C = window.CURRICULUM;
+  const KEY = 'aiLearningTracker.v1';
+  const STATUSES = [['todo', 'Not started'], ['doing', 'In progress'], ['done', 'Done'], ['skip', 'Skipped']];
+  const TYPES = ['course', 'video', 'book', 'docs', 'article', 'tool', 'project', 'task'];
+  const COSTS = [['Free', 'Free'], ['Free to audit', 'Free to audit'], ['Free tier', 'Free tier'], ['Paid', 'Paid'], ['', '-']];
+  const TREND_CATS = ['News / model release', 'Tool / framework', 'Course / resource', 'Job market', 'Regulation', 'AI governance / risk', 'Insurance industry', 'Idea'];
+  const TABS = [['dash', 'Dashboard'], ['roadmap', 'Roadmap'], ['log', 'Study log'], ['trends', 'Trend watch'], ['research', 'Why this plan'], ['settings', 'Settings']];
+  const PAGES = {
+    dash: ['Overview', 'Dashboard', null],
+    roadmap: ['Curriculum', 'Roadmap', 'Phases \u2192 skills \u2192 resources. Progress counts core items only; optional items are alternatives or deep dives, and pivot tracks are tracked separately.'],
+    log: ['Practice', 'Study log', 'Log sessions to keep the streak alive and see where the hours actually go.'],
+    trends: ['Signals', 'Trend watch', 'Sources on a cadence, notes worth keeping, and the quarterly review.'],
+    research: ['Rationale', 'Why this plan', `Market research and sequencing logic, as of ${C.research.asOf}.`],
+    settings: ['System', 'Settings & backup', 'Preferences, exports and data safety.']
+  };
+
+  // ---------- utils ----------
+  const localISO = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
+  const fmtH = (h) => (Math.round(h * 10) / 10).toString();
+  const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
+
+  function safeUrl(u) {
+    if (!u) return null;
+    try { const x = new URL(String(u).trim()); return (x.protocol === 'https:' || x.protocol === 'http:') ? x.href : null; }
+    catch { return null; }
+  }
+
+  // DOM builder: text is always inserted as text nodes (no innerHTML), so user input can't inject markup.
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else if (k === 'value') el.value = v;
+      else if (k === 'checked') el.checked = !!v;
+      else if (k === 'href') {
+        if (v === '#') el.setAttribute('href', '#');
+        else { const s = safeUrl(v); if (s) { el.href = s; el.target = '_blank'; el.rel = 'noopener noreferrer'; } }
+      }
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const k of kids.flat(Infinity)) {
+      if (k == null || k === false) continue;
+      el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+    }
+    return el;
+  }
+  const opt = (value, label, selected) => h('option', { value, selected: selected ? 'selected' : null }, label);
+  const sel = (options, value, onchange, extra = {}) => h('select', { onchange, ...extra }, options.map(([v, l]) => opt(v, l, String(v) === String(value))));
+
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  function download(name, text, mime) {
+    const a = h('a', {});
+    a.href = URL.createObjectURL(new Blob([text], { type: mime }));
+    a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // ---------- state ----------
+  const defaultState = () => ({
+    version: 1, items: {}, custom: [], log: [], trends: [], confidence: {}, sourceChecks: {}, reviews: [], seen: {},
+    settings: { weeklyGoal: 7, startDate: localISO(), theme: 'system' }
+  });
+
+  function loadState() {
+    const base = defaultState();
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (raw && typeof raw === 'object') return normalise(raw, base);
+    } catch { /* corrupted storage falls back to defaults */ }
+    return base;
+  }
+  function normalise(raw, base = defaultState()) {
+    const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+    const arr = (v) => Array.isArray(v) ? v : [];
+    return {
+      version: 1,
+      items: obj(raw.items), custom: arr(raw.custom), log: arr(raw.log), trends: arr(raw.trends),
+      confidence: obj(raw.confidence), sourceChecks: obj(raw.sourceChecks), reviews: arr(raw.reviews), seen: obj(raw.seen),
+      settings: { ...base.settings, ...obj(raw.settings) }
+    };
+  }
+  let S = loadState();
+  const persistLocal = () => { localStorage.setItem(KEY, JSON.stringify(S)); };
+  const save = () => { persistLocal(); SY.dirty = true; saveSync(); renderSyncBadge(); scheduleAutoPush(); };
+  const exportable = () => ({ ...S, exportedAt: new Date().toISOString(), curriculumVersion: C.version });
+
+  // ---------- GitHub sync ----------
+  // Sync config (incl. token) lives under its own key so it is never part of S, exports or the synced file.
+  const SYNC_KEY = 'aiLearningTracker.sync';
+  const SYNC_DEFAULTS = { owner: '', repo: '', branch: 'main', path: 'tracker-progress.json', token: '', auto: false };
+  const NAME_RE = /^[A-Za-z0-9_.-]{1,100}$/;
+  const BRANCH_RE = /^[A-Za-z0-9._/-]{1,100}$/;
+  const PATH_RE = /^(?!.*\.\.)[A-Za-z0-9_./-]{1,200}\.json$/;
+  let SY = (() => { try { return { ...SYNC_DEFAULTS, ...JSON.parse(localStorage.getItem(SYNC_KEY) || '{}') }; } catch { return { ...SYNC_DEFAULTS }; } })();
+  const saveSync = () => { localStorage.setItem(SYNC_KEY, JSON.stringify(SY)); };
+  const syncReady = () => !!(SY.owner && SY.repo && SY.token);
+  const contentsPath = () => `/repos/${encodeURIComponent(SY.owner)}/${encodeURIComponent(SY.repo)}/contents/${SY.path.split('/').map(encodeURIComponent).join('/')}`;
+  const toB64 = (str) => { const b = new TextEncoder().encode(str); let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(bin); };
+  const fromB64 = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0)));
+
+  async function gh(method, path, body) {
+    let res;
+    try {
+      res = await fetch('https://api.github.com' + path, { method, cache: 'no-store',
+        headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + SY.token, 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        body: body ? JSON.stringify(body) : undefined });
+    } catch { throw new Error('Cannot reach GitHub (offline, or blocked by this network).'); }
+    if (res.status === 404) return null;
+    if (!res.ok) {
+      const msg = { 401: 'Token is invalid or expired.', 403: 'Token lacks "Contents: Read and write" on this repo (or rate-limited).' }[res.status] || `GitHub error ${res.status}.`;
+      const e = new Error(msg); e.status = res.status; throw e;
+    }
+    return res.json();
+  }
+  let repoOk = false;
+  async function checkRepo() {
+    if (repoOk) return;
+    const r = await gh('GET', `/repos/${encodeURIComponent(SY.owner)}/${encodeURIComponent(SY.repo)}`);
+    if (!r) throw new Error(await diagnoseNotFound());
+    if (!r.private) throw new Error('That repo is PUBLIC. Make it private before syncing progress.');
+    repoOk = true;
+  }
+  // GitHub returns 404 (not 403) for repos a token can't see, so explain who the token is and what it can reach.
+  async function diagnoseNotFound() {
+    const target = `${SY.owner}/${SY.repo}`;
+    let me, repos;
+    try { me = await gh('GET', '/user'); repos = await gh('GET', '/user/repos?per_page=100&sort=updated'); } catch { /* fall through to generic message */ }
+    if (!me) return `Repo ${target} not found, and the token could not identify its account.`;
+    const names = (repos || []).map(x => x.full_name);
+    const parts = [`Repo ${target} not visible to this token.`, `Token belongs to "${me.login}".`];
+    if (me.login.toLowerCase() !== SY.owner.toLowerCase()) parts.push(`Username field says "${SY.owner}" - should it be "${me.login}"?`);
+    parts.push(names.length ? `Repos this token can see: ${names.slice(0, 6).join(', ')}${names.length > 6 ? '\u2026' : ''}.` : 'This token can see NO repos - edit it on GitHub: Repository access \u2192 Only select repositories \u2192 add your repo.');
+    return parts.join(' ');
+  }
+  const markSynced = (sha) => { Object.assign(SY, { sha, dirty: false, conflict: false, lastError: '', syncedAt: new Date().toISOString() }); saveSync(); };
+
+  async function pull(auto) {
+    await checkRepo();
+    const f = await gh('GET', contentsPath() + '?ref=' + encodeURIComponent(SY.branch));
+    if (!f) { if (!auto) toast('Nothing in the repo yet - Push from your main device first'); return; }
+    if (f.sha === SY.sha) { SY.conflict = false; SY.lastError = ''; saveSync(); if (!auto) toast('Already up to date'); return; }
+    if (SY.dirty) {
+      if (auto) { SY.conflict = true; saveSync(); return; }
+      if (!confirm('This device has unsynced changes AND the repo has a different copy.\n\nOK = replace this device with the repo copy\nCancel = keep this device (then Push to overwrite the repo)')) return;
+    }
+    if (!f.content) throw new Error('Repo file is too large to read via the API.');
+    let data; try { data = JSON.parse(fromB64(f.content)); } catch { throw new Error('Repo file is not valid JSON.'); }
+    if (!data || typeof data !== 'object' || !data.items) throw new Error('Repo file is not a tracker backup.');
+    S = normalise(data); seedSeen(); persistLocal(); markSynced(f.sha);
+    render(); if (!auto) toast('Pulled latest progress');
+  }
+
+  async function push(auto) {
+    await checkRepo();
+    const body = { message: `Tracker sync ${new Date().toISOString()}`, content: toB64(JSON.stringify(exportable(), null, 1)), branch: SY.branch };
+    if (SY.sha) body.sha = SY.sha;
+    let r;
+    try { r = await gh('PUT', contentsPath(), body); }
+    catch (e) {
+      // 409/422 = the repo file changed since this device last synced (or exists but was never pulled here)
+      if (e.status !== 409 && e.status !== 422) throw e;
+      if (auto) { SY.conflict = true; saveSync(); return; }
+      if (!confirm('The repo has a newer copy from another device.\n\nOK = overwrite the repo with THIS device\nCancel = stop (Pull first to get the other copy)')) return;
+      const cur = await gh('GET', contentsPath() + '?ref=' + encodeURIComponent(SY.branch));
+      if (cur) body.sha = cur.sha; else delete body.sha;
+      r = await gh('PUT', contentsPath(), body);
+    }
+    if (!r) throw new Error(`Branch "${SY.branch}" not found in the repo.`);
+    markSynced(r.content.sha);
+    if (!auto) toast('Pushed to GitHub');
+  }
+
+  let syncBusy = false, pushTimer = null;
+  async function runSync(kind, auto = false) {
+    if (!syncReady()) { if (!auto) toast('Set up GitHub sync in Settings first'); return; }
+    if (syncBusy) return;
+    syncBusy = true; renderSyncBadge('Syncing\u2026');
+    try { await (kind === 'pull' ? pull(auto) : push(auto)); }
+    catch (e) { SY.lastError = e.message; saveSync(); if (!auto) toast(e.message); }
+    finally { syncBusy = false; renderSyncBadge(); if (currentTab === 'settings' && !auto) render(); }
+  }
+  function scheduleAutoPush() {
+    if (!SY.auto || !syncReady() || SY.conflict) return;
+    clearTimeout(pushTimer); pushTimer = setTimeout(() => runSync('push', true), 8000);
+  }
+  function renderSyncBadge(override) {
+    const el = document.getElementById('syncStatus'); if (!el) return;
+    const [text, color] = override ? [override, 'var(--muted)']
+      : !syncReady() ? ['Sync off', 'var(--faint)']
+      : SY.conflict ? ['Sync conflict \u2014 see Settings', 'var(--danger)']
+      : SY.lastError ? ['Sync error \u2014 see Settings', 'var(--danger)']
+      : SY.dirty ? ['Unsynced changes', 'var(--accent)']
+      : SY.syncedAt ? ['Synced ' + new Date(SY.syncedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }), 'var(--done)']
+      : ['Not synced yet', 'var(--muted)'];
+    el.textContent = '\u25CF ' + text; el.style.color = color;
+  }
+
+  const itemState = (id) => S.items[id] || (S.items[id] = { status: 'todo' });
+
+  // "New" = a curriculum.js item id this browser hasn't seen yet.
+  const curriculumIds = () => C.phases.flatMap(p => p.skills.flatMap(s => (s.items || []).map(i => i.id)));
+  const isNew = (i) => !i.custom && !S.seen[i.id];
+  const newIds = () => curriculumIds().filter(id => !S.seen[id]);
+  const markSeen = (ids) => { ids.forEach(id => { S.seen[id] = 1; }); save(); };
+  // A state with no `seen` map (first run, old backup, reset) treats the current curriculum as already seen.
+  function seedSeen() { if (!Object.keys(S.seen).length) curriculumIds().forEach(id => { S.seen[id] = 1; }); }
+  seedSeen();
+
+  function setStatus(id, status) {
+    const st = itemState(id);
+    st.status = status;
+    if (status === 'doing' && !st.start) st.start = localISO();
+    if (status === 'done') { if (!st.start) st.start = localISO(); if (!st.done) st.done = localISO(); }
+    if (status !== 'done') delete st.done;
+    save();
+  }
+
+  // ---------- curriculum helpers ----------
+  const MINE = '__mine';
+  function skillsOf(phase) {
+    const ids = new Set(phase.skills.map(s => s.id));
+    const orphans = S.custom.filter(c => c.phaseId === phase.id && !ids.has(c.skillId));
+    const list = phase.skills.slice();
+    if (orphans.length) list.push({ id: phase.id + MINE, name: 'My additions', why: 'Resources you added to this phase.', items: [] });
+    return list;
+  }
+  function itemsOf(phase, skill) {
+    const base = (skill.items || []).map(i => ({ ...i, custom: false }));
+    const isMine = skill.id === phase.id + MINE;
+    const ids = new Set(phase.skills.map(s => s.id));
+    const extra = S.custom.filter(c => c.phaseId === phase.id && (isMine ? !ids.has(c.skillId) : c.skillId === skill.id)).map(c => ({ ...c, custom: true }));
+    return base.concat(extra);
+  }
+  function phasesAll() {
+    const known = new Set(C.phases.map(p => p.id));
+    // custom items pointing at a removed phase are re-homed to the inbox so they never disappear
+    S.custom.forEach(c => { if (!known.has(c.phaseId)) c.phaseId = 'inbox'; });
+    return C.phases;
+  }
+  function allItems() {
+    const out = [];
+    for (const p of phasesAll()) for (const s of skillsOf(p)) for (const i of itemsOf(p, s)) out.push({ p, s, i, st: S.items[i.id] || { status: 'todo' } });
+    return out;
+  }
+  // Pivot-track phases count as core only when viewed on their own (scoped), never in the overall core %.
+  function stats(list, scoped = false) {
+    const active = list.filter(x => x.st.status !== 'skip');
+    const done = active.filter(x => x.st.status === 'done');
+    const core = active.filter(x => !x.i.optional && (scoped || !x.p.track));
+    const coreDone = core.filter(x => x.st.status === 'done');
+    return {
+      total: active.length, done: done.length, doing: active.filter(x => x.st.status === 'doing').length,
+      corePct: core.length ? Math.round(coreDone.length / core.length * 100) : 0,
+      coreTotal: core.length, coreDone: coreDone.length,
+      estHours: core.reduce((a, x) => a + num(x.i.hours), 0),
+      estDone: coreDone.reduce((a, x) => a + num(x.i.hours), 0)
+    };
+  }
+  const loggedFor = (id) => S.log.filter(l => l.itemId === id).reduce((a, l) => a + num(l.hours), 0);
+
+  function weekStart(iso) {
+    const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return localISO(d);
+  }
+  function weekStreak() {
+    const weeks = new Set(S.log.filter(l => num(l.hours) > 0).map(l => weekStart(l.date)));
+    let d = new Date(weekStart(localISO()) + 'T00:00:00');
+    if (!weeks.has(localISO(d))) d.setDate(d.getDate() - 7);
+    let n = 0;
+    while (weeks.has(localISO(d))) { n++; d.setDate(d.getDate() - 7); }
+    return n;
+  }
+
+  // ---------- header ----------
+  function renderHeader() {
+    const st = stats(allItems());
+    document.getElementById('overallPct').textContent = st.corePct + '%';
+    document.getElementById('overallLabel').textContent = `${st.coreDone} of ${st.coreTotal} core items done`;
+    document.getElementById('overallBar').style.width = st.corePct + '%';
+    const nav = document.getElementById('tabs'); nav.replaceChildren();
+    TABS.forEach(([id, label], k) => nav.append(h('button', { class: currentTab === id ? 'active' : '', 'aria-current': currentTab === id ? 'page' : null, onclick: () => go(id) },
+      h('span', { class: 'idx' }, String(k + 1).padStart(2, '0')), h('span', {}, label))));
+    const theme = S.settings.theme || 'system';
+    document.getElementById('themeToggle').replaceChildren(...[['system', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([val, label]) =>
+      h('button', { class: theme === val ? 'on' : '', onclick: () => { S.settings.theme = val; save(); applyTheme(); renderHeader(); } }, label)));
+    renderSyncBadge();
+  }
+  function applyTheme() {
+    const t = S.settings.theme;
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    else delete document.documentElement.dataset.theme;
+  }
+  const phaseCode = (p) => p.id === 'inbox' ? 'IN' : 'P' + p.id.slice(1).padStart(2, '0');
+
+  // ---------- views ----------
+  let currentTab = (location.hash || '#dash').slice(1);
+  if (!TABS.some(t => t[0] === currentTab)) currentTab = 'dash';
+  const ui = { q: '', status: 'all', type: 'all', hideOptional: false, hideDone: false, newOnly: false, openPhases: new Set(), openItems: new Set() };
+
+  function go(tab) { currentTab = tab; history.replaceState(null, '', '#' + tab); render(); window.scrollTo(0, 0); }
+  function render() {
+    applyTheme(); renderHeader();
+    const v = document.getElementById('view'); v.replaceChildren();
+    const [eyebrow, title, sub] = PAGES[currentTab];
+    v.append(h('header', { class: 'page-head' }, h('div', { class: 'eyebrow' }, eyebrow), h('h1', {}, title),
+      h('p', { class: 'lede' }, sub || `${C.profile.from} \u2192 ${C.profile.to} \u00B7 ${C.profile.pace}`)));
+    ({ dash: viewDash, roadmap: viewRoadmap, log: viewLog, trends: viewTrends, research: viewResearch, settings: viewSettings })[currentTab](v);
+  }
+
+  // ----- Dashboard -----
+  function viewDash(v) {
+    const all = allItems(); const st = stats(all);
+    const today = localISO(); const ws = weekStart(today);
+    const weekH = S.log.filter(l => weekStart(l.date) === ws).reduce((a, l) => a + num(l.hours), 0);
+    const totalH = S.log.reduce((a, l) => a + num(l.hours), 0);
+    const goal = num(S.settings.weeklyGoal, 7);
+    const projects = all.filter(x => x.i.type === 'project');
+
+    v.append(h('div', { class: 'stats' },
+      statCard('Core progress', st.corePct + '%', `${st.coreDone} of ${st.coreTotal} core items`, st.corePct),
+      statCard('This week', fmtH(weekH) + ' / ' + goal + ' h', 'Weekly study goal', Math.min(100, goal ? weekH / goal * 100 : 0)),
+      statCard('Total logged', fmtH(totalH) + ' h', `${st.estHours ? Math.round(st.estDone / st.estHours * 100) : 0}% of ~${Math.round(st.estHours)} h core estimate`),
+      statCard('Streak', weekStreak() + ' wk', 'Consecutive weeks with study logged'),
+      statCard('Projects shipped', projects.filter(x => x.st.status === 'done').length + ' / ' + projects.filter(x => x.st.status !== 'skip').length, 'Portfolio pieces')
+    ));
+
+    // reminders
+    const rem = [];
+    const due = C.trendSources.filter(s => { const last = S.sourceChecks[s.id]; return !last || daysBetween(last, today) >= s.cadenceDays; });
+    if (due.length) rem.push(h('li', {}, `${due.length} trend source(s) due for a check. `, h('a', { href: '#', onclick: (e) => { e.preventDefault(); go('trends'); } }, 'Open Trend Watch')));
+    const lastRev = S.reviews.length ? S.reviews[S.reviews.length - 1].date : null;
+    if (!lastRev || daysBetween(lastRev, today) >= 90) rem.push(h('li', {}, lastRev ? `Quarterly review overdue (last: ${lastRev}).` : 'Do your first quarterly review once you finish Phase 0.', ' ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); go('trends'); } }, 'Start review')));
+    if (weekH < goal && new Date().getDay() >= 4) rem.push(h('li', {}, `You're ${fmtH(goal - weekH)} h short of this week's goal.`));
+    const inbox = all.filter(x => x.p.id === 'inbox' && x.st.status === 'todo').length;
+    if (inbox) rem.push(h('li', {}, `${inbox} item(s) waiting in your Inbox to triage. `, h('a', { href: '#', onclick: (e) => { e.preventDefault(); ui.openPhases.add('inbox'); go('roadmap'); } }, 'Triage')));
+    const fresh = newIds().length;
+    if (fresh) rem.push(h('li', {}, `${fresh} new resource(s) added to the roadmap (curriculum ${C.version}). `, h('a', { href: '#', onclick: (e) => { e.preventDefault(); ui.newOnly = true; go('roadmap'); } }, 'Review new')));
+    // up next
+    const doing = all.filter(x => x.st.status === 'doing');
+    const next = all.filter(x => x.st.status === 'todo' && !x.i.optional && !x.p.track && x.p.id !== 'inbox').slice(0, Math.max(0, 6 - doing.length));
+    const upNext = h('div', { class: 'card' }, h('h2', {}, 'Up next'),
+      (doing.length + next.length) ? h('table', {}, h('tr', {}, h('th', { style: 'width:140px' }, 'Status'), h('th', {}, 'Item'), h('th', { style: 'width:56px' }, 'Est.')),
+        [...doing, ...next].map(x => h('tr', {},
+          h('td', {}, sel(STATUSES, x.st.status, (e) => { setStatus(x.i.id, e.target.value); render(); }, { class: 'status s-' + x.st.status })),
+          h('td', {}, linkOrText(x.i), h('div', { class: 'small muted' }, h('span', { class: 'ph-code-sm' }, phaseCode(x.p)), x.i.provider || '')),
+          h('td', { class: 'small mono muted' }, x.i.hours ? x.i.hours + 'h' : '')
+        ))) : h('p', { class: 'muted' }, 'Everything core is done. Time to specialise!'));
+    v.append(h('div', { class: 'cols' }, upNext, h('div', { class: 'stack' },
+      rem.length ? h('div', { class: 'card' }, h('h2', {}, 'Reminders'), h('ul', { class: 'clean small' }, rem)) : null,
+      captureCard())));
+
+    // phases
+    v.append(h('div', { class: 'card' }, h('h2', {}, 'Progress by phase'),
+      h('table', {}, h('tr', {}, h('th', {}, 'Phase'), h('th', {}, 'When'), h('th', { style: 'width:30%' }, 'Core progress'), h('th', {}, 'Avg confidence')),
+        phasesAll().map(p => {
+          const list = all.filter(x => x.p.id === p.id); const s = stats(list, true);
+          const conf = p.skills.map(sk => S.confidence[sk.id]).filter(c => c != null);
+          return h('tr', {},
+            h('td', {}, h('span', { class: 'ph-code-sm' }, phaseCode(p)), h('a', { href: '#', onclick: (e) => { e.preventDefault(); ui.openPhases.add(p.id); go('roadmap'); } }, p.title), p.track ? h('span', { class: 'pill track', style: 'margin-left:8px' }, p.track) : null),
+            h('td', { class: 'small muted' }, p.timeframe),
+            h('td', {}, h('div', { class: 'small muted' }, `${s.coreDone}/${s.coreTotal}` + (s.doing ? ` \u00B7 ${s.doing} in progress` : '')), h('div', { class: 'bar' + (s.corePct === 100 ? ' done' : '') }, h('span', { style: `width:${s.corePct}%` }))),
+            h('td', { class: 'small' }, conf.length ? (conf.reduce((a, b) => a + num(b), 0) / conf.length).toFixed(1) + ' / 5' : '-')
+          );
+        }))));
+
+    // recent log
+    const recent = S.log.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+    if (recent.length) v.append(h('div', { class: 'card' }, h('h2', {}, 'Recent study sessions'),
+      h('ul', { class: 'clean' }, recent.map(l => h('li', {}, h('b', {}, l.date), ` \u00B7 ${fmtH(num(l.hours))} h \u00B7 `, l.summary || '')))));
+  }
+  function captureCard() {
+    let text = '', type = 'article';
+    return h('div', { class: 'card' }, h('h2', {}, 'Capture'),
+      h('p', { class: 'small muted', style: 'margin:-6px 0 10px' }, 'Found something new? It lands in the Inbox for triage.'),
+      h('textarea', { placeholder: 'One per line:\nTitle | https://link\nor just paste a link', oninput: (e) => { text = e.target.value; } }),
+      h('div', { class: 'row', style: 'margin-top:10px' },
+        sel(TYPES.map(t => [t, t]), type, (e) => { type = e.target.value; }, { style: 'width:auto' }),
+        h('button', { class: 'btn primary', onclick: () => {
+          let added = 0, bad = 0;
+          for (const line of text.split(/\r?\n/).map(l => l.trim()).filter(Boolean)) {
+            const bar = line.indexOf('|');
+            let title = bar >= 0 ? line.slice(0, bar).trim() : '';
+            const raw = bar >= 0 ? line.slice(bar + 1).trim() : (safeUrl(line) ? line : '');
+            if (bar < 0 && !raw) title = line;
+            const url = raw ? safeUrl(raw) : '';
+            if (raw && !url) { bad++; continue; }
+            if (!title && !url) continue;
+            const host = url ? new URL(url).hostname.replace(/^www\./, '') : '';
+            if (!title) title = (host + new URL(url).pathname).replace(/\/$/, '');
+            S.custom.push({ id: uid(), phaseId: 'inbox', skillId: 'inbox-main', title, url, provider: host, type, added: localISO() });
+            added++;
+          }
+          if (!added && !bad) { toast('Paste at least one title or link'); return; }
+          save(); toast(`Added ${added} to Inbox` + (bad ? ` \u00B7 ${bad} skipped (bad link)` : '')); render();
+        } }, 'Add to Inbox')));
+  }
+  function statCard(label, big, sub, pct) {
+    return h('div', { class: 'stat' }, h('div', { class: 'lbl' }, label), h('div', { class: 'big' }, big), h('div', { class: 'small muted' }, sub),
+      pct != null ? h('div', { class: 'bar' }, h('span', { style: `width:${Math.round(pct)}%` })) : null);
+  }
+  function linkOrText(i) {
+    return safeUrl(i.url) ? h('a', { class: 'title', href: i.url }, i.title) : h('span', { class: 'title' }, i.title);
+  }
+
+  // ----- Roadmap -----
+  function viewRoadmap(v) {
+    const filt = h('div', { class: 'card filters' },
+      h('input', { type: 'search', placeholder: 'Search title, provider, notes...', value: ui.q, oninput: (e) => { ui.q = e.target.value; drawPhases(); } }),
+      sel([['all', 'Any status'], ...STATUSES], ui.status, (e) => { ui.status = e.target.value; drawPhases(); }),
+      sel([['all', 'Any type'], ...TYPES.map(t => [t, t])], ui.type, (e) => { ui.type = e.target.value; drawPhases(); }),
+      h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: ui.hideOptional, onchange: (e) => { ui.hideOptional = e.target.checked; drawPhases(); } }), 'Hide optional'),
+      h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: ui.hideDone, onchange: (e) => { ui.hideDone = e.target.checked; drawPhases(); } }), 'Hide done/skipped'),
+      h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: ui.newOnly, onchange: (e) => { ui.newOnly = e.target.checked; drawPhases(); } }), 'New only')
+    );
+    const fresh = newIds();
+    const tools = h('div', { class: 'row', style: 'margin-bottom:12px' },
+      h('button', { class: 'btn sm', onclick: () => { phasesAll().forEach(p => ui.openPhases.add(p.id)); drawPhases(); } }, 'Expand all'),
+      h('button', { class: 'btn sm', onclick: () => { ui.openPhases.clear(); drawPhases(); } }, 'Collapse all'),
+      fresh.length ? h('button', { class: 'btn sm', onclick: () => { markSeen(fresh); ui.newOnly = false; render(); } }, `Mark ${fresh.length} new as seen`) : null);
+    const wrap = h('div', {});
+    v.append(filt, tools, wrap);
+
+    function matches(x) {
+      const st = x.st.status;
+      if (ui.status !== 'all' && st !== ui.status) return false;
+      if (ui.type !== 'all' && x.i.type !== ui.type) return false;
+      if (ui.hideOptional && x.i.optional) return false;
+      if (ui.hideDone && (st === 'done' || st === 'skip')) return false;
+      if (ui.newOnly && !isNew(x.i)) return false;
+      if (ui.q) {
+        const q = ui.q.toLowerCase();
+        const hay = [x.i.title, x.i.provider, x.s.name, x.i.note, S.items[x.i.id]?.notes].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+    const filtering = () => ui.q || ui.status !== 'all' || ui.type !== 'all' || ui.hideOptional || ui.hideDone || ui.newOnly;
+
+    function drawPhases() {
+      wrap.replaceChildren();
+      for (const p of phasesAll()) {
+        const pAll = []; for (const s of skillsOf(p)) for (const i of itemsOf(p, s)) pAll.push({ p, s, i, st: S.items[i.id] || { status: 'todo' } });
+        const ps = stats(pAll, true);
+        const freshN = pAll.filter(x => isNew(x.i)).length;
+        const shown = pAll.filter(matches);
+        if (filtering() && !shown.length && p.id !== 'inbox') continue;
+        const det = h('details', { class: 'phase', open: (ui.openPhases.has(p.id) || (filtering() && shown.length)) ? 'open' : null,
+          ontoggle: (e) => { e.target.open ? ui.openPhases.add(p.id) : ui.openPhases.delete(p.id); } },
+          h('summary', {},
+            h('span', { class: 'ph-code' }, phaseCode(p)),
+            h('div', {}, h('h3', {}, p.title, p.track ? h('span', { class: 'pill track', style: 'margin-left:8px' }, p.track) : null, freshN ? h('span', { class: 'pill new', style: 'margin-left:8px' }, freshN + ' new') : null), h('div', { class: 'small muted' }, p.timeframe + ' \u00B7 ' + p.goal)),
+            h('div', { class: 'ph-prog' }, h('div', { class: 'small muted' }, `${ps.coreDone}/${ps.coreTotal} \u00B7 ~${Math.round(ps.estHours)}h`), h('div', { class: 'bar' + (ps.corePct === 100 ? ' done' : '') }, h('span', { style: `width:${ps.corePct}%` })))
+          ));
+        const body = h('div', { class: 'phase-body' });
+        for (const s of skillsOf(p)) {
+          const list = itemsOf(p, s).map(i => ({ p, s, i, st: S.items[i.id] || { status: 'todo' } })).filter(matches);
+          if (filtering() && !list.length) continue;
+          body.append(skillBlock(p, s, list));
+        }
+        det.append(body); wrap.append(det);
+      }
+    }
+    drawPhases();
+
+    function skillBlock(p, s, list) {
+      const isMine = s.id.endsWith(MINE);
+      const box = h('div', { class: 'skill' },
+        h('div', { class: 'skill-head' },
+          h('div', {}, h('b', {}, s.name), s.why ? h('div', { class: 'small muted' }, s.why) : null),
+          isMine ? null : h('div', { class: 'row small' }, 'Confidence',
+            sel([['', '-'], ...[0, 1, 2, 3, 4, 5].map(n => [n, n + ' / 5'])], S.confidence[s.id] ?? '', (e) => {
+              if (e.target.value === '') delete S.confidence[s.id]; else S.confidence[s.id] = num(e.target.value); save(); toast('Confidence saved');
+            }, { style: 'width:80px' }))
+        ));
+      list.forEach(x => box.append(itemRow(x)));
+      const addWrap = h('div', {});
+      box.append(h('button', { class: 'btn sm', style: 'margin:4px 0 6px', onclick: () => { addWrap.replaceChildren(addForm(p.id, isMine ? p.id + MINE : s.id, () => drawPhases())); } }, '+ Add resource / task'), addWrap);
+      return box;
+    }
+
+    function itemRow(x) {
+      const { i } = x; const st = itemState(i.id);
+      const row = h('div', { class: 'item ' + st.status });
+      const meta = h('div', { class: 'small muted meta' },
+        isNew(i) ? h('span', { class: 'pill new' }, 'new') : null,
+        i.provider ? h('span', {}, i.provider) : null,
+        h('span', { class: 'pill ' + (i.type === 'project' ? 'project' : i.type === 'task' ? 'task' : '') }, i.type || 'item'),
+        i.hours ? h('span', { class: 'pill' }, '~' + i.hours + ' h') : null,
+        i.cost ? h('span', { class: 'pill free' }, i.cost) : null,
+        i.optional ? h('span', { class: 'pill opt' }, 'optional') : null,
+        i.custom ? h('span', { class: 'pill' }, 'mine') : null,
+        st.done ? h('span', { class: 'pill' }, 'done ' + st.done) : (st.start ? h('span', { class: 'pill' }, 'started ' + st.start) : null),
+        st.rating ? h('span', { class: 'pill' }, '\u2605'.repeat(st.rating)) : null);
+      row.append(
+        sel(STATUSES, st.status, (e) => { S.seen[i.id] = 1; setStatus(i.id, e.target.value); drawPhases(); renderHeader(); }, { class: 'status s-' + st.status }),
+        h('div', {}, linkOrText(i), meta, i.note ? h('div', { class: 'small' }, i.note) : null, st.notes ? h('div', { class: 'small', style: 'white-space:pre-wrap; margin-top:4px' }, '\u270E ' + st.notes) : null),
+        h('button', { class: 'btn sm', onclick: () => { if (!i.custom) markSeen([i.id]); ui.openItems.has(i.id) ? ui.openItems.delete(i.id) : ui.openItems.add(i.id); drawPhases(); } }, ui.openItems.has(i.id) ? 'Close' : (i.custom ? 'Edit' : 'Notes'))
+      );
+      if (ui.openItems.has(i.id)) {
+        const logged = loggedFor(i.id);
+        row.append(h('div', { class: 'item-panel' },
+          h('div', {}, h('label', {}, 'Started'), h('input', { type: 'date', value: st.start || '', onchange: (e) => { st.start = e.target.value; save(); } })),
+          h('div', {}, h('label', {}, 'Completed'), h('input', { type: 'date', value: st.done || '', onchange: (e) => { st.done = e.target.value; save(); } })),
+          h('div', {}, h('label', {}, 'Rating'), sel([[0, '-'], [1, '\u2605'], [2, '\u2605\u2605'], [3, '\u2605\u2605\u2605'], [4, '\u2605\u2605\u2605\u2605'], [5, '\u2605\u2605\u2605\u2605\u2605']], st.rating || 0, (e) => { st.rating = num(e.target.value); save(); })),
+          h('div', {}, h('label', {}, 'Logged time'), h('div', {}, fmtH(logged) + ' h ', h('button', { class: 'btn sm', onclick: () => { prefillLog = i.id; go('log'); } }, '+ Log time'))),
+          h('textarea', { placeholder: 'Key takeaways, links to your notes/repo, what to revisit...', onchange: (e) => { st.notes = e.target.value; save(); toast('Notes saved'); } }, st.notes || ''),
+          i.custom ? customEditor(i) : null
+        ));
+      }
+      return row;
+    }
+
+    function customEditor(i) {
+      const c = S.custom.find(x => x.id === i.id);
+      const f = { title: c.title || '', url: c.url || '', provider: c.provider || '', type: c.type || 'article', hours: c.hours ?? '', cost: c.cost ?? '', optional: !!c.optional, dest: c.phaseId + '::' + c.skillId };
+      const dests = phasesAll().flatMap(p => p.skills.map(s => [p.id + '::' + s.id, `${phaseCode(p)} \u00B7 ${s.name}`]));
+      if (!dests.some(d => d[0] === f.dest)) dests.unshift([f.dest, 'Current location (My additions)']);
+      return h('div', { class: 'form', style: 'grid-column:1 / -1; padding-top:14px; border-top:1px dashed var(--line-2)' },
+        h('div', { class: 'wide eyebrow' }, 'Edit & triage'),
+        h('div', { style: 'grid-column:span 2' }, h('label', {}, 'Title'), h('input', { value: f.title, oninput: (e) => { f.title = e.target.value; } })),
+        h('div', { style: 'grid-column:span 2' }, h('label', {}, 'URL'), h('input', { type: 'url', value: f.url, placeholder: 'https://...', oninput: (e) => { f.url = e.target.value; } })),
+        h('div', {}, h('label', {}, 'Provider'), h('input', { value: f.provider, oninput: (e) => { f.provider = e.target.value; } })),
+        h('div', {}, h('label', {}, 'Type'), sel(TYPES.map(t => [t, t]), f.type, (e) => { f.type = e.target.value; })),
+        h('div', {}, h('label', {}, 'Est. hours'), h('input', { type: 'number', min: 0, step: 0.5, value: f.hours, oninput: (e) => { f.hours = e.target.value; } })),
+        h('div', {}, h('label', {}, 'Cost'), sel(COSTS, f.cost, (e) => { f.cost = e.target.value; })),
+        h('div', { class: 'wide' }, h('label', {}, 'Move to phase \u00B7 skill'), sel(dests, f.dest, (e) => { f.dest = e.target.value; })),
+        h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: f.optional, onchange: (e) => { f.optional = e.target.checked; } }), 'Optional (not counted in core %)'),
+        h('div', { class: 'row wide' },
+          h('button', { class: 'btn primary sm', onclick: () => {
+            if (!f.title.trim()) { toast('Title is required'); return; }
+            if (f.url && !safeUrl(f.url)) { toast('URL must start with http:// or https://'); return; }
+            const [phaseId, skillId] = f.dest.split('::');
+            Object.assign(c, { title: f.title.trim(), url: safeUrl(f.url) || '', provider: f.provider.trim(), type: f.type, hours: num(f.hours) || undefined, cost: f.cost || undefined, optional: f.optional || undefined, phaseId, skillId });
+            ui.openPhases.add(phaseId);
+            save(); toast(phaseId === i.phaseId ? 'Saved' : 'Saved & moved'); drawPhases(); renderHeader();
+          } }, 'Save'),
+          h('button', { class: 'btn sm danger', onclick: () => { if (confirm('Delete this item you added?')) { S.custom = S.custom.filter(x => x.id !== i.id); delete S.items[i.id]; save(); drawPhases(); renderHeader(); } } }, 'Delete item'))
+      );
+    }
+  }
+
+  function addForm(phaseId, skillId, done) {
+    const f = { title: '', url: '', provider: '', type: 'course', hours: '', cost: 'Free', optional: false };
+    const form = h('div', { class: 'card form', style: 'margin:6px 0' },
+      h('div', { class: 'wide' }, h('label', {}, 'Title *'), h('input', { oninput: (e) => f.title = e.target.value })),
+      h('div', {}, h('label', {}, 'URL'), h('input', { type: 'url', placeholder: 'https://...', oninput: (e) => f.url = e.target.value })),
+      h('div', {}, h('label', {}, 'Provider'), h('input', { oninput: (e) => f.provider = e.target.value })),
+      h('div', {}, h('label', {}, 'Type'), sel(TYPES.map(t => [t, t]), f.type, (e) => f.type = e.target.value)),
+      h('div', {}, h('label', {}, 'Est. hours'), h('input', { type: 'number', min: 0, step: 0.5, oninput: (e) => f.hours = e.target.value })),
+      h('div', {}, h('label', {}, 'Cost'), sel(COSTS, f.cost, (e) => f.cost = e.target.value)),
+      h('label', { class: 'chk' }, h('input', { type: 'checkbox', onchange: (e) => f.optional = e.target.checked }), 'Optional'),
+      h('div', { class: 'row wide' },
+        h('button', { class: 'btn primary', onclick: () => {
+          if (!f.title.trim()) { toast('Title is required'); return; }
+          if (f.url && !safeUrl(f.url)) { toast('URL must start with http:// or https://'); return; }
+          S.custom.push({ id: uid(), phaseId, skillId, title: f.title.trim(), url: safeUrl(f.url) || '', provider: f.provider.trim(), type: f.type, hours: num(f.hours) || undefined, cost: f.cost || undefined, optional: f.optional || undefined, added: localISO() });
+          save(); toast('Added'); done();
+        } }, 'Add'),
+        h('button', { class: 'btn', onclick: () => form.remove() }, 'Cancel'))
+    );
+    return form;
+  }
+
+  // ----- Study Log -----
+  let prefillLog = null;
+  function viewLog(v) {
+    const all = allItems();
+    const f = { date: localISO(), hours: '', itemId: prefillLog || '', summary: '', learned: '', blockers: '' };
+    prefillLog = null;
+    const itemOpts = [['', '- general / not linked -'], ...all.filter(x => x.st.status !== 'skip').map(x => [x.i.id, `${x.p.id.toUpperCase()} \u00B7 ${x.i.title}`.slice(0, 110)])];
+    const summaryInput = h('input', { placeholder: 'e.g. RAG course modules 3-4', oninput: (e) => f.summary = e.target.value });
+    v.append(h('div', { class: 'card' }, h('h2', {}, 'Log a study session'),
+      h('div', { class: 'form' },
+        h('div', {}, h('label', {}, 'Date'), h('input', { type: 'date', value: f.date, onchange: (e) => f.date = e.target.value })),
+        h('div', {}, h('label', {}, 'Hours'), h('input', { type: 'number', min: 0, step: 0.25, oninput: (e) => f.hours = e.target.value })),
+        h('div', { style: 'grid-column: span 2' }, h('label', {}, 'Roadmap item'), sel(itemOpts, f.itemId, (e) => f.itemId = e.target.value)),
+        h('div', { class: 'wide' }, h('label', {}, 'What I did'), summaryInput),
+        h('div', { class: 'wide' }, h('label', {}, 'What I learned'), h('textarea', { oninput: (e) => f.learned = e.target.value })),
+        h('div', { class: 'wide' }, h('label', {}, 'Blockers / questions'), h('input', { oninput: (e) => f.blockers = e.target.value })),
+        h('div', { class: 'row wide' }, h('button', { class: 'btn primary', onclick: () => {
+          if (!f.date || num(f.hours) <= 0) { toast('Enter a date and hours > 0'); return; }
+          S.log.push({ id: uid(), date: f.date, hours: num(f.hours), itemId: f.itemId, summary: f.summary.trim(), learned: f.learned.trim(), blockers: f.blockers.trim() });
+          if (f.itemId && itemState(f.itemId).status === 'todo') setStatus(f.itemId, 'doing');
+          save(); toast('Session logged'); render();
+        } }, 'Save session'))
+      )));
+
+    // weekly summary (last 12 weeks)
+    const byWeek = {};
+    S.log.forEach(l => { const w = weekStart(l.date); byWeek[w] = (byWeek[w] || 0) + num(l.hours); });
+    const weeks = []; const d = new Date(weekStart(localISO()) + 'T00:00:00');
+    for (let k = 0; k < 12; k++) { weeks.unshift(localISO(d)); d.setDate(d.getDate() - 7); }
+    const goal = num(S.settings.weeklyGoal, 7); const max = Math.max(goal, ...weeks.map(w => byWeek[w] || 0), 1);
+    v.append(h('div', { class: 'card' }, h('h2', {}, 'Last 12 weeks'),
+      h('div', { style: 'display:flex; gap:6px; align-items:flex-end; height:120px; border-bottom:1px dashed var(--border); position:relative' },
+        weeks.map(w => { const val = byWeek[w] || 0; return h('div', { title: `Week of ${w}: ${fmtH(val)} h`, style: `flex:1; background:${val >= goal ? 'var(--done)' : 'var(--accent)'}; opacity:${val ? 1 : .15}; height:${Math.max(3, val / max * 100)}%; border-radius:4px 4px 0 0` }); })),
+      h('div', { class: 'small muted', style: 'display:flex; justify-content:space-between' }, h('span', {}, weeks[0]), h('span', {}, `green = met ${goal} h goal`), h('span', {}, weeks[11]))));
+
+    const rows = S.log.slice().sort((a, b) => b.date.localeCompare(a.date));
+    const titleOf = Object.fromEntries(all.map(x => [x.i.id, x.i.title]));
+    v.append(h('div', { class: 'card' }, h('h2', {}, `All sessions (${rows.length})`),
+      rows.length ? h('table', {}, h('tr', {}, h('th', {}, 'Date'), h('th', {}, 'Hours'), h('th', {}, 'Item'), h('th', {}, 'Notes'), h('th', {}, '')),
+        rows.map(l => h('tr', {},
+          h('td', {}, l.date), h('td', {}, fmtH(num(l.hours))),
+          h('td', { class: 'small' }, titleOf[l.itemId] || '-'),
+          h('td', { class: 'small' }, l.summary ? h('div', {}, h('b', {}, l.summary)) : null, l.learned ? h('div', { style: 'white-space:pre-wrap' }, l.learned) : null, l.blockers ? h('div', { class: 'muted' }, 'Blocker: ' + l.blockers) : null),
+          h('td', {}, h('button', { class: 'btn sm danger', onclick: () => { if (confirm('Delete this session?')) { S.log = S.log.filter(x => x.id !== l.id); save(); render(); } } }, '\u2715'))
+        ))) : h('p', { class: 'muted' }, 'No sessions yet. Log your first one above.')));
+    summaryInput.focus();
+  }
+
+  // ----- Trend Watch -----
+  function viewTrends(v) {
+    const today = localISO();
+    v.append(h('div', { class: 'card' }, h('h2', {}, 'Sources to monitor'),
+      h('p', { class: 'small muted' }, 'Skim each source on its cadence. Capture anything that matters as a trend note below; send new courses/tools to your Inbox.'),
+      h('table', {}, h('tr', {}, h('th', {}, 'Source'), h('th', {}, 'Every'), h('th', {}, 'Last checked'), h('th', {}, '')),
+        C.trendSources.map(s => {
+          const last = S.sourceChecks[s.id]; const age = last ? daysBetween(last, today) : null; const overdue = age == null || age >= s.cadenceDays;
+          return h('tr', {},
+            h('td', {}, h('a', { href: s.url }, s.name), h('div', { class: 'small muted' }, s.why)),
+            h('td', { class: 'small' }, s.cadenceDays + ' d'),
+            h('td', { class: 'small ' + (overdue ? 'overdue' : 'ok') }, last ? `${last} (${age} d ago)` : 'never'),
+            h('td', {}, h('button', { class: 'btn sm', onclick: () => { S.sourceChecks[s.id] = today; save(); render(); } }, 'Checked today')));
+        }))));
+
+    const f = { date: today, cat: TREND_CATS[0], title: '', url: '', note: '', action: '' };
+    v.append(h('div', { class: 'card' }, h('h2', {}, 'Add a trend note'),
+      h('div', { class: 'form' },
+        h('div', {}, h('label', {}, 'Date'), h('input', { type: 'date', value: f.date, onchange: (e) => f.date = e.target.value })),
+        h('div', {}, h('label', {}, 'Category'), sel(TREND_CATS.map(c => [c, c]), f.cat, (e) => f.cat = e.target.value)),
+        h('div', { style: 'grid-column: span 2' }, h('label', {}, 'Headline *'), h('input', { oninput: (e) => f.title = e.target.value })),
+        h('div', { class: 'wide' }, h('label', {}, 'Link'), h('input', { type: 'url', placeholder: 'https://...', oninput: (e) => f.url = e.target.value })),
+        h('div', { class: 'wide' }, h('label', {}, 'Why it matters to me'), h('textarea', { oninput: (e) => f.note = e.target.value })),
+        h('div', { class: 'wide' }, h('label', {}, 'Action (optional)'), h('input', { placeholder: 'e.g. try this tool in my RAG project', oninput: (e) => f.action = e.target.value })),
+        h('div', { class: 'row wide' }, h('button', { class: 'btn primary', onclick: () => {
+          if (!f.title.trim()) { toast('Headline is required'); return; }
+          if (f.url && !safeUrl(f.url)) { toast('Link must start with http:// or https://'); return; }
+          S.trends.push({ id: uid(), date: f.date, cat: f.cat, title: f.title.trim(), url: safeUrl(f.url) || '', note: f.note.trim(), action: f.action.trim() });
+          save(); toast('Trend saved'); render();
+        } }, 'Save note')))));
+
+    const notes = S.trends.slice().sort((a, b) => b.date.localeCompare(a.date));
+    const counts = {}; notes.forEach(n => counts[n.cat] = (counts[n.cat] || 0) + 1);
+    v.append(h('div', { class: 'card' }, h('h2', {}, `Trend notes (${notes.length})`),
+      notes.length ? h('div', { class: 'small muted', style: 'margin-bottom:8px' }, Object.entries(counts).map(([k, n]) => h('span', { class: 'pill' }, `${k}: ${n}`))) : null,
+      notes.length ? h('table', {}, notes.map(n => h('tr', {},
+        h('td', { class: 'small', style: 'width:95px' }, n.date, h('div', {}, h('span', { class: 'pill' }, n.cat))),
+        h('td', {}, n.url ? h('a', { href: n.url }, n.title) : h('b', {}, n.title), n.note ? h('div', { class: 'small', style: 'white-space:pre-wrap' }, n.note) : null, n.action ? h('div', { class: 'small muted' }, '\u2192 ' + n.action) : null),
+        h('td', { style: 'white-space:nowrap' },
+          h('button', { class: 'btn sm', onclick: () => { S.custom.push({ id: uid(), phaseId: 'inbox', skillId: 'inbox-main', title: n.title, url: n.url, provider: '', type: n.cat === 'Course / resource' ? 'course' : n.cat === 'Tool / framework' ? 'tool' : 'article', added: localISO() }); save(); toast('Sent to Inbox'); renderHeader(); } }, 'Send to Inbox'), ' ',
+          h('button', { class: 'btn sm danger', onclick: () => { if (confirm('Delete this note?')) { S.trends = S.trends.filter(x => x.id !== n.id); save(); render(); } } }, '\u2715'))
+      ))) : h('p', { class: 'muted' }, 'No notes yet.')));
+
+    // quarterly review
+    const last = S.reviews.length ? S.reviews[S.reviews.length - 1] : null;
+    const checks = C.quarterlyReview.map(() => false); let reflection = '';
+    v.append(h('div', { class: 'card' }, h('h2', {}, 'Quarterly roadmap review'),
+      h('p', { class: 'small ' + (!last || daysBetween(last.date, today) >= 90 ? 'overdue' : 'ok') }, last ? `Last review: ${last.date} (${daysBetween(last.date, today)} days ago)` : 'No review yet - aim for every ~90 days.'),
+      h('div', {}, C.quarterlyReview.map((q, k) => h('label', { class: 'chk', style: 'white-space:normal; margin:4px 0' }, h('input', { type: 'checkbox', onchange: (e) => checks[k] = e.target.checked }), q))),
+      h('label', { style: 'margin-top:8px' }, 'Reflection & next-quarter goals'), h('textarea', { oninput: (e) => reflection = e.target.value }),
+      h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn primary', onclick: () => {
+        if (!checks.every(Boolean) && !confirm('Not every step is ticked. Record the review anyway?')) return;
+        S.reviews.push({ date: today, reflection: reflection.trim(), completed: checks.filter(Boolean).length });
+        save(); toast('Review recorded'); render();
+      } }, 'Complete review')),
+      S.reviews.length ? h('details', { style: 'margin-top:10px' }, h('summary', { class: 'small' }, `Past reviews (${S.reviews.length})`),
+        S.reviews.slice().reverse().map(r => h('div', { class: 'small', style: 'margin:6px 0; white-space:pre-wrap' }, h('b', {}, r.date), ' \u2014 ', r.reflection || '(no notes)'))) : null));
+  }
+
+  // ----- Research -----
+  function viewResearch(v) {
+    const R = C.research;
+    v.append(h('div', { class: 'card' }, h('h2', {}, `Market research summary (as of ${R.asOf})`),
+      R.headline.map(x => h('div', { class: 'headline' }, h('div', { class: 's' }, x.stat), h('div', {}, x.text, ' ', h('a', { class: 'small', href: x.url }, x.source))))));
+    v.append(h('div', { class: 'card' }, h('h2', {}, 'What this means for a Senior Data Analyst'), h('ul', { class: 'clean' }, R.implications.map(t => h('li', {}, t)))));
+    v.append(h('div', { class: 'card' }, h('h2', {}, 'Target role: ' + R.targetRole.title), h('p', {}, R.targetRole.description),
+      h('div', { class: 'small muted' }, 'Adjacent roles this path also qualifies you for: ', R.targetRole.bridges.join(' \u00B7 '))));
+    v.append(h('div', { class: 'card' }, h('h2', {}, 'Skill priority matrix'),
+      h('table', {}, h('tr', {}, h('th', {}, 'Skill'), h('th', {}, 'Market demand'), h('th', {}, 'Your head start'), h('th', {}, 'Priority')),
+        R.priorities.map(p => h('tr', {}, h('td', {}, p.skill), h('td', { class: 'small' }, p.demand), h('td', { class: 'small' }, p.headStart), h('td', {}, h('span', { class: 'pill' }, p.priority)))))));
+    v.append(h('div', { class: 'card' }, h('h2', {}, 'How the roadmap is sequenced'),
+      h('ul', { class: 'clean' },
+        h('li', {}, 'Phases 0-1 give quick wins in your current job while Phases 2-3 rebuild engineering and math foundations in parallel.'),
+        h('li', {}, 'Phase 4 (classical ML) leans on your stats and insurance knowledge; Phases 5-9 are the AI Engineer core: LLMs \u2192 apps \u2192 RAG \u2192 agents \u2192 evals/production.'),
+        h('li', {}, 'Every phase ends in a portfolio project using synthetic or public insurance data - never real customer data.'),
+        h('li', {}, 'Responsible AI & regulation (Phase 11) runs continuously because it is a differentiator in insurance.'),
+        h('li', {}, 'Phase 14 is a pivot track (AI Governance / Model Risk / Assurance). It is excluded from the core % - keep it warm with a few hours a quarter, go deep only if you decide to pivot.'),
+        h('li', {}, 'At 5-10 h/week the core path is ~24-26 months; Years 3-5 (Phase 12) are for specialisation and leadership. Re-validate the plan every quarter in Trend Watch.'))));
+  }
+
+  // ----- Settings -----
+  function syncCard() {
+    const f = { owner: SY.owner, repo: SY.repo, branch: SY.branch, path: SY.path, token: '', auto: SY.auto };
+    const status = !syncReady() ? 'Not set up.'
+      : [SY.syncedAt ? `Last synced ${new Date(SY.syncedAt).toLocaleString()}` : 'Never synced on this device', SY.dirty ? 'unsynced local changes' : null, SY.sha ? `version ${SY.sha.slice(0, 7)}` : null].filter(Boolean).join(' \u00B7 ');
+    return h('div', { class: 'card' }, h('h2', {}, 'Sync across devices (personal GitHub)'),
+      h('p', { class: 'small muted', style: 'margin:-6px 0 14px' }, 'Saves your progress as one JSON file in a PRIVATE repo on your personal GitHub account. The token stays in this browser only - it is never included in exports or in the synced file. Every push is a commit, so older versions can be recovered from the repo history.'),
+      h('div', { class: 'form' },
+        h('div', {}, h('label', {}, 'GitHub username'), h('input', { value: f.owner, placeholder: 'your-personal-username', autocomplete: 'off', oninput: (e) => { f.owner = e.target.value.trim(); } })),
+        h('div', {}, h('label', {}, 'Private repo'), h('input', { value: f.repo, placeholder: 'ai-tracker-data', autocomplete: 'off', oninput: (e) => { f.repo = e.target.value.trim(); } })),
+        h('div', {}, h('label', {}, 'Branch'), h('input', { value: f.branch, oninput: (e) => { f.branch = e.target.value.trim(); } })),
+        h('div', {}, h('label', {}, 'File path'), h('input', { value: f.path, oninput: (e) => { f.path = e.target.value.trim(); } })),
+        h('div', { class: 'wide' }, h('label', {}, 'Fine-grained token'), h('input', { type: 'password', autocomplete: 'off', placeholder: SY.token ? 'Saved on this device - leave blank to keep' : 'github_pat_...', oninput: (e) => { f.token = e.target.value.trim(); } })),
+        h('label', { class: 'chk wide' }, h('input', { type: 'checkbox', checked: f.auto, onchange: (e) => { f.auto = e.target.checked; } }), 'Auto-sync: pull when opened, push ~8 s after each change'),
+        h('div', { class: 'row wide' },
+          h('button', { class: 'btn primary', onclick: () => {
+            if (!NAME_RE.test(f.owner) || !NAME_RE.test(f.repo)) { toast('Check the username and repo name'); return; }
+            if (!BRANCH_RE.test(f.branch)) { toast('Check the branch name'); return; }
+            if (!PATH_RE.test(f.path)) { toast('File path must end in .json (no "..")'); return; }
+            if (f.token && !/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(f.token)) { toast('That does not look like a GitHub token'); return; }
+            if (f.token.startsWith('ghp_') && !confirm('That is a classic token (broad access). A fine-grained token limited to this one repo is much safer. Use it anyway?')) return;
+            const target = (o) => [o.owner, o.repo, o.branch, o.path].join('|');
+            if (target(f) !== target(SY)) { delete SY.sha; SY.syncedAt = ''; repoOk = false; }
+            Object.assign(SY, { owner: f.owner, repo: f.repo, branch: f.branch, path: f.path, auto: f.auto, conflict: false, lastError: '' });
+            if (f.token) { SY.token = f.token; repoOk = false; }
+            saveSync(); renderSyncBadge(); toast('Sync settings saved'); render();
+          } }, 'Save settings'),
+          h('button', { class: 'btn', onclick: async () => {
+            if (!syncReady()) { toast('Save settings first'); return; }
+            repoOk = false;
+            try { await checkRepo(); SY.lastError = ''; toast('Connected \u2014 private repo OK'); } catch (e) { SY.lastError = e.message; toast('Connection failed - details below'); }
+            saveSync(); renderSyncBadge(); render();
+          } }, 'Test connection'),
+          h('button', { class: 'btn', onclick: () => runSync('pull') }, 'Pull \u2193'),
+          h('button', { class: 'btn', onclick: () => runSync('push') }, 'Push \u2191'),
+          SY.token ? h('button', { class: 'btn danger', onclick: () => { if (!confirm('Remove the token from this browser? (Also revoke it on GitHub if this device is lost.)')) return; SY.token = ''; SY.auto = false; repoOk = false; saveSync(); renderSyncBadge(); render(); } }, 'Forget token') : null),
+        h('div', { class: 'wide small ' + (SY.conflict || SY.lastError ? 'overdue' : 'muted') },
+          status, SY.conflict ? ' \u00B7 CONFLICT: both this device and the repo changed. Pull to take the repo copy, or Push to overwrite it.' : '', SY.lastError ? ' \u00B7 ' + SY.lastError : '')),
+      h('details', { style: 'margin-top:14px' }, h('summary', { class: 'small' }, 'One-time setup (personal GitHub account)'),
+        h('ol', { class: 'small', style: 'padding-left:18px; margin:10px 0 0; line-height:1.7' },
+          h('li', {}, 'Sign in to github.com with your PERSONAL account (not the company one).'),
+          h('li', {}, 'New repository \u2192 name e.g. ai-tracker-data \u2192 Private \u2192 tick "Add a README" \u2192 Create.'),
+          h('li', {}, 'Profile \u2192 Settings \u2192 Developer settings \u2192 Personal access tokens \u2192 Fine-grained tokens \u2192 Generate new token.'),
+          h('li', {}, 'Resource owner: your personal account. Expiration: 90 days or 1 year. Repository access: Only select repositories \u2192 ai-tracker-data.'),
+          h('li', {}, 'Permissions \u2192 Repository permissions \u2192 Contents: Read and write (Metadata: Read-only is added automatically). Nothing else.'),
+          h('li', {}, 'Generate, copy the token, paste it above with your username and repo, Save settings, then Test connection.'),
+          h('li', {}, 'On the device that has your progress: Push. On every other device: fill the same settings (same or a second token), then Pull.'),
+          h('li', {}, 'When the token expires, generate a new one and paste it here on each device.'))));
+  }
+
+  function viewSettings(v) {
+    v.append(syncCard());
+    v.append(h('div', { class: 'card' }, h('h2', {}, 'Preferences'),
+      h('div', { class: 'form' },
+        h('div', {}, h('label', {}, 'Weekly goal (hours)'), h('input', { type: 'number', min: 1, max: 40, value: S.settings.weeklyGoal, onchange: (e) => { S.settings.weeklyGoal = Math.max(1, num(e.target.value, 7)); save(); toast('Saved'); } })),
+        h('div', {}, h('label', {}, 'Start date'), h('input', { type: 'date', value: S.settings.startDate, onchange: (e) => { S.settings.startDate = e.target.value; save(); toast('Saved'); } }))
+      )));
+
+    const fileIn = h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none', onchange: (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      if (file.size > 5 * 1024 * 1024) { toast('File too large'); return; }
+      file.text().then(txt => {
+        let data; try { data = JSON.parse(txt); } catch { toast('Not valid JSON'); return; }
+        if (!data || typeof data !== 'object' || !data.items) { toast('Not a tracker backup file'); return; }
+        if (!confirm('Replace ALL current progress with this backup?')) return;
+        S = normalise(data); seedSeen(); save(); toast('Backup restored'); render();
+      });
+    } });
+
+    v.append(h('div', { class: 'card' }, h('h2', {}, 'Backup & export'),
+      h('p', { class: 'small muted' }, 'Progress is stored in this browser (localStorage) only. Export a JSON backup regularly - save it to this OneDrive folder so it syncs. Clearing browser data or switching browsers will lose progress unless you import a backup.'),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn primary', onclick: () => { download(`ai-tracker-backup-${localISO()}.json`, JSON.stringify(exportable(), null, 2), 'application/json'); } }, 'Export JSON backup'),
+        h('button', { class: 'btn', onclick: () => fileIn.click() }, 'Import JSON backup'), fileIn,
+        h('button', { class: 'btn', onclick: exportCSV }, 'Export roadmap CSV (Excel/Power BI)'),
+        h('button', { class: 'btn', onclick: exportLogCSV }, 'Export study log CSV'))));
+
+    v.append(h('div', { class: 'card' }, h('h2', {}, 'Updating the roadmap'),
+      h('ul', { class: 'clean small' },
+        h('li', {}, 'Capture: paste links on the Dashboard ("Title | URL" or just a URL, one per line), use "Send to Inbox" on a trend note, or "+ Add resource / task" inside any skill.'),
+        h('li', {}, 'Triage: open the Inbox phase, click Edit on an item, fix the title/type/hours and move it to the right phase \u00B7 skill. Mark junk as Skipped or delete it.'),
+        h('li', {}, 'When curriculum.js gains new items, they get a "new" badge and a Dashboard reminder; filter Roadmap by "New only", then mark them seen.'),
+        h('li', {}, 'Bigger changes: edit ', h('code', {}, 'curriculum.js'), ' in this folder (phases \u2192 skills \u2192 items). Progress is keyed by item ', h('code', {}, 'id'), ', so keep existing ids unchanged and give new items new ids.'),
+        h('li', {}, 'Removing an item from curriculum.js hides it but keeps your saved notes; items you added yourself are never lost.'),
+        h('li', {}, `Curriculum version ${C.version}, updated ${C.updated}.`))));
+
+    v.append(h('div', { class: 'card' }, h('h2', {}, 'Danger zone'),
+      h('button', { class: 'btn danger', onclick: () => {
+        if (!confirm('Erase ALL progress, notes, logs and custom items? Export a backup first!')) return;
+        if (prompt('Type RESET to confirm') !== 'RESET') return;
+        S = defaultState(); seedSeen(); save(); toast('Reset complete'); render();
+      } }, 'Reset all progress')));
+  }
+
+  // Prefix risky leading chars so spreadsheet apps don't evaluate cells as formulas (CSV injection).
+  const csvCell = (v) => { let s = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  function exportCSV() {
+    const head = ['Phase', 'Timeframe', 'Skill', 'Confidence', 'Item', 'Provider', 'Type', 'Optional', 'Est hours', 'Cost', 'Status', 'Started', 'Completed', 'Rating', 'Logged hours', 'Notes', 'URL'];
+    const lines = [head.map(csvCell).join(',')];
+    for (const x of allItems()) {
+      const st = x.st; lines.push([x.p.title, x.p.timeframe, x.s.name, S.confidence[x.s.id] ?? '', x.i.title, x.i.provider, x.i.type, x.i.optional ? 'yes' : '', x.i.hours ?? '', x.i.cost ?? '',
+        (STATUSES.find(s => s[0] === st.status) || STATUSES[0])[1], st.start || '', st.done || '', st.rating || '', fmtH(loggedFor(x.i.id)), st.notes || '', x.i.url || ''].map(csvCell).join(','));
+    }
+    download(`ai-roadmap-${localISO()}.csv`, '\uFEFF' + lines.join('\r\n'), 'text/csv');
+  }
+  function exportLogCSV() {
+    const titleOf = Object.fromEntries(allItems().map(x => [x.i.id, x.i.title]));
+    const lines = [['Date', 'Week start', 'Hours', 'Item', 'Summary', 'Learned', 'Blockers'].map(csvCell).join(',')];
+    S.log.forEach(l => lines.push([l.date, weekStart(l.date), l.hours, titleOf[l.itemId] || '', l.summary, l.learned, l.blockers].map(csvCell).join(',')));
+    download(`ai-study-log-${localISO()}.csv`, '\uFEFF' + lines.join('\r\n'), 'text/csv');
+  }
+
+  window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (TABS.some(x => x[0] === t) && t !== currentTab) { currentTab = t; render(); } });
+  if (!localStorage.getItem(KEY)) ui.openPhases.add('p0');
+  persistLocal();
+  render();
+  if (SY.auto && syncReady()) runSync('pull', true);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && SY.auto && syncReady() && !SY.dirty) runSync('pull', true); });
+})();
+</script>
+</body>
+</html>
